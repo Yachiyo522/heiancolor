@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="かさね色目帳">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#3F2E52">
+<title>かさねの色目 検索帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --kinari:#F0EAD8;
+    --kinari-deep:#E1D8BE;
+    --sumi:#2B2723;
+    --murasaki:#5B4177;   /* 伝統紫・最高位の色 - メイン */
+    --koumurasaki:#3F2E52;
+    --suou:#8B3A45;       /* 蘇芳・強調 */
+    --yamabuki:#B5892E;   /* 山吹金・タグの金具 */
+    --paper-line: rgba(91,65,119,0.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0; touch-action:manipulation; -webkit-text-size-adjust:100%;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, var(--paper-line) 0px, var(--paper-line) 1px, transparent 1px, transparent 26px),
+      repeating-linear-gradient(90deg, var(--paper-line) 0px, var(--paper-line) 1px, transparent 1px, transparent 26px),
+      var(--kinari);
+    color:var(--sumi);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    min-height:100vh;
+    padding:26px calc(16px + env(safe-area-inset-right)) 60px calc(16px + env(safe-area-inset-left));
+    padding-top:calc(26px + env(safe-area-inset-top));
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{
+    border-bottom:3px double var(--murasaki);
+    padding-bottom:16px;
+    margin-bottom:22px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.35em;
+    color:var(--murasaki);
+    font-weight:700;
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:'Shippori Mincho', serif;
+    font-size:clamp(26px,4vw,40px);
+    margin:0;
+    color:var(--koumurasaki);
+    font-weight:700;
+    letter-spacing:0.04em;
+  }
+  .subtitle{
+    font-size:13.5px;
+    color:#635a4d;
+    margin-top:8px;
+    max-width:640px;
+    line-height:1.8;
+  }
+
+  /* ---- controls ---- */
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+    margin-bottom:22px;
+  }
+  .search-box{
+    position:relative;
+    flex:1;
+    min-width:220px;
+  }
+  .search-box input{
+    width:100%;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:16px;
+    font-weight:700;
+    padding:12px 16px;
+    border:1px solid #c6bda0;
+    background:#FBF9F1;
+    color:var(--sumi);
+  }
+  .search-box input:focus{outline:2px solid var(--murasaki); outline-offset:1px;}
+  .search-box input::placeholder{color:#a89e86; font-weight:400;}
+
+  .season-pills{display:flex; gap:6px; flex-wrap:wrap;}
+  .season-pills button{
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    padding:11px 16px;
+    min-height:44px;
+    border:1px solid var(--murasaki);
+    background:#fff;
+    color:var(--murasaki);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .season-pills button.active{background:var(--murasaki); color:#fff;}
+
+  .count-line{
+    font-size:12px;
+    color:#8a8067;
+    margin-bottom:16px;
+  }
+  .count-line b{color:var(--suou);}
+
+  /* ---- grid of tags ---- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+    gap:22px 18px;
+  }
+
+  .tag{
+    position:relative;
+    cursor:pointer;
+    padding-top:14px;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .tag .string{
+    position:absolute;
+    top:-2px; left:50%;
+    width:20px; height:14px;
+    transform:translateX(-50%);
+    border:2px solid var(--yamabuki);
+    border-bottom:none;
+    border-radius:10px 10px 0 0;
+    opacity:0.8;
+  }
+  .tag .hole{
+    position:absolute;
+    top:10px; left:50%;
+    width:9px; height:9px;
+    transform:translateX(-50%);
+    background:var(--kinari);
+    border:1.5px solid var(--yamabuki);
+    border-radius:50%;
+    z-index:3;
+  }
+  .tag-card{
+    background:#FBF9F1;
+    border:1px solid var(--kinari-deep);
+    box-shadow:0 6px 16px -10px rgba(63,46,82,0.45);
+    padding:20px 12px 12px;
+    text-align:center;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .tag:hover .tag-card{transform:translateY(-3px); box-shadow:0 10px 20px -10px rgba(63,46,82,0.55);}
+
+  .swatch{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    margin:0 auto 10px;
+    background:#ccc;
+    overflow:hidden;
+    box-shadow: inset 0 0 0 1px rgba(43,39,35,0.15);
+  }
+  .swatch::after{
+    content:"";
+    position:absolute;
+    right:0; bottom:0;
+    width:46%; height:46%;
+    clip-path: polygon(100% 0, 0% 100%, 100% 100%);
+    box-shadow: -3px -3px 6px rgba(0,0,0,0.28) inset;
+  }
+  .swatch .fold-label{
+    position:absolute;
+    font-size:9px;
+    font-weight:700;
+    color:rgba(255,255,255,0.85);
+    text-shadow:0 1px 2px rgba(0,0,0,0.4);
+  }
+  .swatch .omote-label{top:6px; left:7px;}
+  .swatch .ura-label{bottom:5px; right:8px;}
+
+  .tag-name{
+    font-family:'Shippori Mincho', serif;
+    font-size:16.5px;
+    font-weight:700;
+    color:var(--koumurasaki);
+    margin:0 0 2px;
+  }
+  .tag-reading{
+    font-size:11px;
+    color:#9a9080;
+    margin:0 0 8px;
+  }
+  .tag-meta{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    font-size:10.5px;
+    margin-bottom:2px;
+  }
+  .season-badge{
+    padding:2px 8px;
+    font-weight:700;
+    border-radius:2px;
+    color:#fff;
+  }
+  .season-badge.spring{background:#B5788F;}
+  .season-badge.summer{background:#4F8E85;}
+  .season-badge.autumn{background:#B5792E;}
+  .season-badge.winter{background:#48607A;}
+  .months-label{color:#8a8067; align-self:center;}
+
+  /* ---- detail expand ---- */
+  .tag-detail{
+    display:none;
+    text-align:left;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed #cfc4a5;
+    font-size:12.5px;
+    line-height:1.75;
+    color:#514a3f;
+  }
+  .tag.open .tag-detail{display:block;}
+  .tag-detail .colorline{
+    display:flex;
+    justify-content:space-between;
+    font-size:11.5px;
+    color:#8a8067;
+    margin-top:8px;
+  }
+  .tag-detail .colorline span b{color:var(--suou);}
+
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:#9a9080;
+    font-size:14px;
+  }
+
+  .note-footer{
+    margin-top:34px;
+    padding-top:16px;
+    border-top:1px dashed #cfc4a5;
+    font-size:11.5px;
+    line-height:1.9;
+    color:#8a8067;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">和の色 早見帳</p>
+    <h1>かさねの色目 検索帳</h1>
+    <p class="subtitle">平安装束にはじまる「かさねの色目」を、名前や季節から探せます。表（おもて）と裏（うら）の色の重なりを、タグの角を折り返して表しました。タップすると詳しい説明が開きます。</p>
+  </header>
+
+  <div class="controls">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="色目の名前・季節・色で検索（例：紅梅／桜／紫）">
+    </div>
+  </div>
+  <div class="controls">
+    <div class="season-pills" id="seasonPills">
+      <button data-season="all" class="active">すべて</button>
+      <button data-season="spring">春</button>
+      <button data-season="summer">夏</button>
+      <button data-season="autumn">秋</button>
+      <button data-season="winter">冬</button>
+    </div>
+  </div>
+
+  <p class="count-line"><b id="countNum">0</b> 件の色目</p>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty-state" id="emptyState" style="display:none;">該当する色目が見つかりませんでした。別の言葉で探してみてください。</div>
+
+  <div class="note-footer">
+    掲載の色・季節・時期はいずれも代表的な目安です。かさねの色目は文献や流派によって配色・呼称に諸説あります。<br>
+    実際の染織・お仕立てにあたっては、専門書や呉服店の資料もあわせてご確認ください。
+  </div>
+</div>
+
+<script>
+(function(){
+
+  const COLORS = {
+    "紅梅":"#E4749A","蘇芳":"#9C3D46","濃蘇芳":"#7A2530","淡蘇芳":"#D18F94",
+    "萌黄":"#8A9A5B","淡萌黄":"#C7D59F","濃萌黄":"#5D7B3F",
+    "青":"#6E8B5E","淡青":"#B7CDB0","濃青":"#3F5C46",
+    "紫":"#6A4C86","薄紫":"#C4A4CF","二藍":"#7D6293",
+    "朽葉":"#C88A4B","淡朽葉":"#E0BE8E",
+    "黄":"#E4C660","淡黄":"#F1DFA8",
+    "白":"#FBFBF6",
+    "紅":"#D0104C","濃紅":"#9E0B3A","淡紅":"#F0AABF",
+    "香":"#C7A97A","朱華":"#E8A0A0","赤":"#C33C3C",
+    "女郎花":"#C7C24A"
+  };
+
+  const DATA = [
+    // 春
+    {name:"紅梅",reading:"こうばい",season:"spring",months:"1〜2月頃",omote:"紅梅",ura:"蘇芳",note:"早春にいち早く咲く紅梅の花を映した、春を告げる重ね。"},
+    {name:"桜",reading:"さくら",season:"spring",months:"3〜4月頃",omote:"白",ura:"紅",note:"咲きはじめの桜の淡い色合いを表す、春の定番の色目。"},
+    {name:"若草",reading:"わかくさ",season:"spring",months:"3〜4月頃",omote:"淡萌黄",ura:"黄",note:"萌え出たばかりの若草のみずみずしさを写す。"},
+    {name:"柳",reading:"やなぎ",season:"spring",months:"2〜3月頃",omote:"白",ura:"青",note:"芽吹く柳の枝を、白地に透ける青で表現した重ね。"},
+    {name:"山吹",reading:"やまぶき",season:"spring",months:"3〜4月頃",omote:"朽葉",ura:"黄",note:"山吹の花の鮮やかな黄色を写した重ね。"},
+    {name:"藤",reading:"ふじ",season:"spring",months:"4月頃",omote:"薄紫",ura:"青",note:"藤の花房が風に揺れる様子を、紫の濃淡で表す。"},
+    {name:"躑躅",reading:"つつじ",season:"spring",months:"4月頃",omote:"紅",ura:"青",note:"つつじの花の赤を、青葉との対比で際立たせた重ね。"},
+    {name:"菫",reading:"すみれ",season:"spring",months:"3月頃",omote:"紫",ura:"青",note:"野に咲く菫の慎ましい紫を表す。"},
+    {name:"桃",reading:"もも",season:"spring",months:"3月頃",omote:"朱華",ura:"萌黄",note:"桃の花のやわらかな色合いを写した重ね。"},
+    {name:"若緑",reading:"わかみどり",season:"spring",months:"2〜3月頃",omote:"萌黄",ura:"紫",note:"芽吹く頃の山の色に、紫を添えて奥行きをもたせた重ね。"},
+
+    // 夏
+    {name:"卯の花",reading:"うのはな",season:"summer",months:"4月頃",omote:"白",ura:"淡青",note:"卯木（卯の花）の清らかな白い花を表す。"},
+    {name:"花菖蒲",reading:"はなしょうぶ",season:"summer",months:"5月頃",omote:"白",ura:"萌黄",note:"萌黄の若葉に映える、白い花菖蒲の凛とした姿。"},
+    {name:"杜若",reading:"かきつばた",season:"summer",months:"5月頃",omote:"薄紫",ura:"青",note:"水辺に咲く杜若の、気品ある紫を写した重ね。"},
+    {name:"橘",reading:"たちばな",season:"summer",months:"5〜6月頃",omote:"白",ura:"青",note:"橘の白い花と葉の対比を表す、縁起の良い重ね。"},
+    {name:"撫子",reading:"なでしこ",season:"summer",months:"6〜7月頃",omote:"蘇芳",ura:"淡紅",note:"夏から秋にかけて咲く、なでしこの花色を写す。"},
+    {name:"葵",reading:"あおい",season:"summer",months:"6月頃",omote:"淡青",ura:"薄紫",note:"盛夏に咲き誇る立葵を表した重ね。"},
+    {name:"百合",reading:"ゆり",season:"summer",months:"6〜7月頃",omote:"赤",ura:"朽葉",note:"姫百合の朱色と、花弁の黄色い斑点を写す。"},
+    {name:"蓬",reading:"よもぎ",season:"summer",months:"5月頃",omote:"青",ura:"淡青",note:"端午の頃にも用いる、蓬の葉の青を表す。"},
+    {name:"若楓",reading:"わかかえで",season:"summer",months:"5〜6月頃",omote:"淡萌黄",ura:"紅",note:"初夏の若々しい楓の葉の色を写した重ね。"},
+    {name:"苗色",reading:"なえいろ",season:"summer",months:"6月頃",omote:"淡萌黄",ura:"青",note:"早苗が育つ田の色を表した、初夏の重ね。"},
+
+    // 秋
+    {name:"女郎花",reading:"おみなえし",season:"autumn",months:"8〜9月頃",omote:"女郎花",ura:"青",note:"秋の七草のひとつ、女郎花の黄緑を写した重ね。"},
+    {name:"萩",reading:"はぎ",season:"autumn",months:"8〜9月頃",omote:"蘇芳",ura:"青",note:"秋の七草、萩の花房がこぼれるような赤紫を表す。"},
+    {name:"桔梗",reading:"ききょう",season:"autumn",months:"8〜9月頃",omote:"二藍",ura:"青",note:"桔梗の楚々とした青紫を、静かに愛でる秋の重ね。"},
+    {name:"竜胆",reading:"りんどう",season:"autumn",months:"9〜10月頃",omote:"蘇芳",ura:"青",note:"竜胆の青紫の鐘形の花を表した重ね。"},
+    {name:"落栗色",reading:"おちぐりいろ",season:"autumn",months:"9〜10月頃",omote:"蘇芳",ura:"香",note:"暮れゆく秋、落ちた栗の実の趣ある色合いを写す。"},
+    {name:"紅葉",reading:"もみじ",season:"autumn",months:"10〜11月頃",omote:"紅",ura:"蘇芳",note:"色づき始めた紅葉の、華やかな赤を表す重ね。"},
+    {name:"青紅葉",reading:"あおもみじ",season:"autumn",months:"9月頃",omote:"青",ura:"淡青",note:"色づく前の、まだ青々とした紅葉を写す。"},
+    {name:"櫨紅葉",reading:"はじもみじ",season:"autumn",months:"10月頃",omote:"黄",ura:"淡朽葉",note:"はぜの葉が色づいてゆく様子を表した重ね。"},
+    {name:"楓紅葉",reading:"かえでもみじ",season:"autumn",months:"10〜11月頃",omote:"淡青",ura:"黄",note:"緑から赤へと移ろう、楓の葉の途中の色を写す。"},
+    {name:"菊",reading:"きく",season:"autumn",months:"9月頃",omote:"紫",ura:"青",note:"重陽の節句にも用いられる、菊の紫を表した重ね。"},
+    {name:"移菊",reading:"うつろいぎく",season:"autumn",months:"10月頃",omote:"紫",ura:"青",note:"白菊の花弁の先が紫がかる、晩秋の風情を写す。"},
+    {name:"黄菊",reading:"きぎく",season:"autumn",months:"9〜10月頃",omote:"蘇芳",ura:"淡黄",note:"黄菊の彩りを表した秋の重ね。"},
+    {name:"枯野",reading:"かれの",season:"autumn",months:"10〜11月頃",omote:"香",ura:"青",note:"枯れゆく野の、落ち着いた風情を写した重ね。"},
+    {name:"薄",reading:"すすき",season:"autumn",months:"9〜10月頃",omote:"蘇芳",ura:"淡蘇芳",note:"秋風になびく、穂すすきの色を表す。"},
+
+    // 冬
+    {name:"椿",reading:"つばき",season:"winter",months:"11〜12月頃",omote:"蘇芳",ura:"赤",note:"寒椿の鮮やかな赤に、冬の静けさを添えた重ね。"},
+    {name:"雪の下",reading:"ゆきのした",season:"winter",months:"12〜1月頃",omote:"白",ura:"紅梅",note:"雪の下でひっそりと咲く紅梅を表した重ね。"},
+    {name:"氷",reading:"こおり",season:"winter",months:"12〜1月頃",omote:"白",ura:"白",note:"張りつめた氷の透明感を、白の濃淡で写す。"},
+    {name:"冬枯れ",reading:"ふゆがれ",season:"winter",months:"11〜12月頃",omote:"香",ura:"朽葉",note:"冬枯れの野山の、落ち着いた色調を表す。"},
+    {name:"松重",reading:"まつがさね",season:"winter",months:"12月頃",omote:"青",ura:"蘇芳",note:"常緑の松の葉と幹を表した、祝いの重ね。"},
+    {name:"白菊",reading:"しらぎく",season:"winter",months:"11月頃",omote:"白",ura:"青",note:"霜にも負けず咲く、白菊の姿を写した重ね。"},
+  ];
+
+  const seasonLabel = {spring:"春", summer:"夏", autumn:"秋", winter:"冬"};
+
+  const grid = document.getElementById('grid');
+  const searchInput = document.getElementById('searchInput');
+  const seasonPills = document.getElementById('seasonPills');
+  const countNum = document.getElementById('countNum');
+  const emptyState = document.getElementById('emptyState');
+
+  let currentSeason = 'all';
+  let currentQuery = '';
+
+  function matches(item){
+    if(currentSeason !== 'all' && item.season !== currentSeason) return false;
+    if(!currentQuery) return true;
+    const q = currentQuery;
+    const hay = [item.name, item.reading, seasonLabel[item.season], item.omote, item.ura, item.note].join(' ');
+    return hay.includes(q);
+  }
+
+  function render(){
+    const list = DATA.filter(matches);
+    countNum.textContent = list.length;
+    grid.innerHTML = '';
+    emptyState.style.display = list.length ? 'none' : 'block';
+
+    list.forEach(item=>{
+      const omoteHex = COLORS[item.omote] || '#ccc';
+      const uraHex = COLORS[item.ura] || '#999';
+
+      const tag = document.createElement('div');
+      tag.className = 'tag';
+      tag.innerHTML = `
+        <div class="string"></div>
+        <div class="hole"></div>
+        <div class="tag-card">
+          <div class="swatch" style="background:${omoteHex};">
+            <span class="fold-label omote-label">表 ${item.omote}</span>
+            <span class="fold-label ura-label">裏 ${item.ura}</span>
+          </div>
+          <p class="tag-name">${item.name}</p>
+          <p class="tag-reading">${item.reading}</p>
+          <div class="tag-meta">
+            <span class="season-badge ${item.season}">${seasonLabel[item.season]}</span>
+            <span class="months-label">${item.months}</span>
+          </div>
+          <div class="tag-detail">
+            <p>${item.note}</p>
+            <div class="colorline"><span>表：${item.omote} <b>${omoteHex}</b></span></div>
+            <div class="colorline"><span>裏：${item.ura} <b>${uraHex}</b></span></div>
+          </div>
+        </div>
+      `;
+      const swatchEl = tag.querySelector('.swatch');
+      swatchEl.style.setProperty('--ura', uraHex);
+      swatchEl.querySelector('.ura-label').parentElement.style.setProperty('--x','');
+      // set the ::after color via inline style trick using a data attribute + CSS var
+      swatchEl.style.setProperty('background', omoteHex);
+      swatchEl.style.setProperty('--fold-color', uraHex);
+      swatchEl.classList.add('has-fold');
+      tag.addEventListener('click', ()=>{
+        tag.classList.toggle('open');
+      });
+      grid.appendChild(tag);
+    });
+  }
+
+  searchInput.addEventListener('input', (e)=>{
+    currentQuery = e.target.value.trim();
+    render();
+  });
+
+  seasonPills.addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    currentSeason = btn.dataset.season;
+    [...seasonPills.children].forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+
+  render();
+})();
+</script>
+
+<style>
+  /* fold color applied via CSS variable set inline per swatch */
+  .swatch.has-fold::after{ background: var(--fold-color, #999); }
+</style>
+</body>
+</html>
